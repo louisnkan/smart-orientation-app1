@@ -1,73 +1,131 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Smart Orientation Weather App</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Orientation App</title>
 <style>
   body {
     margin: 0;
-    font-family: 'Poppins', sans-serif;
-    background: linear-gradient(135deg, rgba(255, 228, 236, 0.8), rgba(224, 247, 250, 0.8));
-    backdrop-filter: blur(10px);
-    height: 100vh;
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, rgba(255, 210, 233, 0.8), rgba(190, 230, 255, 0.8));
+    backdrop-filter: blur(8px);
     display: flex;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
-  }
-
-  .container {
-    background: rgba(255, 255, 255, 0.25);
-    padding: 20px;
-    border-radius: 20px;
-    text-align: center;
-    width: 90%;
-    max-width: 400px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
-    animation: fadeIn 1s ease-out;
-  }
-
-  h1 {
-    font-size: 1.5rem;
+    justify-content: center;
+    height: 100vh;
     color: #333;
+    text-align: center;
+  }
+  h1 {
+    font-size: 2rem;
     margin-bottom: 10px;
   }
-
-  p {
-    color: #444;
-    margin-bottom: 20px;
+  #enableSensors {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.4);
+    color: #333;
+    font-size: 1rem;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: transform 0.3s ease;
   }
-
-  .weather, .timer {
-    font-size: 1.2rem;
-    margin: 15px 0;
-    background: rgba(255, 255, 255, 0.35);
-    padding: 10px;
-    border-radius: 12px;
-    box-shadow: inset 0 2px 6px rgba(0,0,0,0.1);
-    animation: popIn 0.8s ease forwards;
+  #enableSensors:hover {
+    transform: scale(1.05);
   }
-
+  .card {
+    padding: 20px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.25);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(6px);
+    margin-top: 15px;
+    width: 250px;
+    animation: fadeIn 1s ease-in-out;
+  }
   @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
+    from { opacity: 0; transform: translateY(15px); }
     to { opacity: 1; transform: translateY(0); }
-  }
-
-  @keyframes popIn {
-    from { opacity: 0; transform: scale(0.9); }
-    to { opacity: 1; transform: scale(1); }
   }
 </style>
 </head>
 <body>
 
-<div class="container">
-  <h1>🌤 Smart Orientation Weather</h1>
-  <p>Rotate your device to unlock features...</p>
-  <div class="weather" id="weather">Detecting weather...</div>
-  <div class="timer" id="timer">Timer will appear when rotated</div>
+<h1>📱 Smart Orientation App</h1>
+<p>Tap below to enable sensors</p>
+<button id="enableSensors">Enable Motion Sensors</button>
+
+<div id="info" class="card" style="display:none;">
+  <h3 id="timer">Timer: 0s</h3>
+  <p id="weather">Weather: Loading...</p>
 </div>
 
 <script>
-const weatherBox = document.getElementById('weather');
-co
+let timerInterval;
+let seconds = 0;
+
+function handleOrientation(event) {
+  const beta = event.beta; // x-axis tilt
+  if (Math.abs(beta) > 45) { // trigger when rotated
+    if (!timerInterval) {
+      timerInterval = setInterval(() => {
+        seconds++;
+        document.getElementById('timer').innerText = `Timer: ${seconds}s`;
+      }, 1000);
+      getWeather();
+    }
+  } else {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    seconds = 0;
+    document.getElementById('timer').innerText = 'Timer: 0s';
+  }
+}
+
+function getWeather() {
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=76fb51bd3cf66621ce39ca985df5aba1&units=metric`)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById('weather').innerText = 
+            `Weather: ${data.weather[0].description}, ${data.main.temp}°C`;
+        })
+        .catch(() => {
+          document.getElementById('weather').innerText = "Weather: Error fetching";
+        });
+    }, () => {
+      document.getElementById('weather').innerText = "Weather: Permission denied";
+    });
+  } else {
+    document.getElementById('weather').innerText = "Weather: Not supported";
+  }
+}
+
+document.getElementById('enableSensors').addEventListener('click', () => {
+  if (DeviceOrientationEvent?.requestPermission) {
+    DeviceOrientationEvent.requestPermission()
+      .then(permission => {
+        if (permission === 'granted') {
+          window.addEventListener('deviceorientation', handleOrientation);
+          document.getElementById('enableSensors').style.display = 'none';
+          document.getElementById('info').style.display = 'block';
+        } else {
+          alert('Permission denied.');
+        }
+      })
+      .catch(console.error);
+  } else {
+    window.addEventListener('deviceorientation', handleOrientation);
+    document.getElementById('enableSensors').style.display = 'none';
+    document.getElementById('info').style.display = 'block';
+  }
+});
+</script>
+</body>
+</html>
